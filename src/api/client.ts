@@ -11,6 +11,7 @@ api.interceptors.request.use(
     console.log("URL:", config.baseURL + config.url);
     console.log("METHOD:", config.method);
     console.log("HEADERS:", config.headers);
+    console.log("PARAMS:", config.params); 
     console.log("DATA:", config.data);
 
     return config;

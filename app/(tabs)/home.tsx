@@ -9,15 +9,31 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { router } from "expo-router";
 
-import { useProducts } from "@/src/hooks/useProducts";
+import { useProducts, useSearchProducts } from "@/src/hooks/useProducts";
 import { useCategories } from "@/src/hooks/useCategories";
 
 export default function Home() {
   const { data: products, isLoading: productsLoading } = useProducts();
   const { data: categories, isLoading: categoriesLoading } = useCategories();
+
+  // 🔍 SEARCH STATE
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  // ✅ debounce (no library)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const { data: searchResults, isLoading: searchLoading } =
+    useSearchProducts(debouncedSearch);
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
@@ -40,28 +56,74 @@ export default function Home() {
 
   // ✅ Filter products
   const filteredProducts = selectedCategory
-    ? formattedProducts.filter(
-        (p: any) => p.category === selectedCategory
-      )
+    ? formattedProducts.filter((p: any) => p.category === selectedCategory)
     : formattedProducts;
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView style={{ flex: 1, backgroundColor: "#F9FAFB" }}>
         
-        {/* 🔍 Search Bar */}
-        <View style={{ padding: 16, backgroundColor: "#60A5FA" }}>
+        {/* 🔍 SEARCH BAR */}
+        <View style={{ padding: 16, backgroundColor: "#F9FAFB" }}>
           <TextInput
             placeholder="Search products..."
+            value={search}
+            onChangeText={setSearch}
             style={{
               backgroundColor: "white",
               borderRadius: 8,
               padding: 10,
+              borderWidth: 1,
+              borderColor: "#D1D5DB",
             }}
           />
+
+          {/* 🔽 SEARCH DROPDOWN */}
+          {debouncedSearch.length > 0 && (
+            <View
+              style={{
+                backgroundColor: "white",
+                marginTop: 6,
+                borderRadius: 8,
+                borderWidth: 1,
+                borderColor: "#E5E7EB",
+                maxHeight: 200,
+              }}
+            >
+              {searchLoading ? (
+                <ActivityIndicator style={{ padding: 10 }} />
+              ) : searchResults?.length === 0 ? (
+                <Text style={{ padding: 10, color: "#6B7280" }}>
+                  No results found
+                </Text>
+              ) : (
+                searchResults?.map((item: any) => (
+                  <TouchableOpacity
+                    key={item._id}
+                    onPress={() => {
+                      setSearch("");
+                      router.push({
+                        pathname: "/product/[id]",
+                        params: { id: item._id },
+                      });
+                    }}
+                    style={{
+                      padding: 12,
+                      borderBottomWidth: 1,
+                      borderBottomColor: "#F3F4F6",
+                    }}
+                  >
+                    <Text style={{ fontSize: 14, color: "#1F2937" }}>
+                      {item.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))
+              )}
+            </View>
+          )}
         </View>
 
-        {/* 🧭 Categories */}
+        {/* 🧭 CATEGORIES */}
         {categoriesLoading ? (
           <ActivityIndicator style={{ marginTop: 10 }} />
         ) : (
@@ -99,7 +161,7 @@ export default function Home() {
           </ScrollView>
         )}
 
-        {/* 🛍 Product Grid */}
+        {/* 🛍 PRODUCT GRID */}
         {productsLoading ? (
           <ActivityIndicator style={{ marginTop: 20 }} />
         ) : (
@@ -157,7 +219,7 @@ export default function Home() {
                 >
                   ₹{item.price}
                 </Text>
-              </TouchableOpacity>
+              </TouchableOpacity> 
             )}
           />
         )}
