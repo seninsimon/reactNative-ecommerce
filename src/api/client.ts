@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import AsyncStorage from "@react-native-async-storage/async-storage"; 
 
 export const api = axios.create({
   baseURL: process.env.EXPO_PUBLIC_API_URL,
@@ -6,12 +7,21 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(
-  (config: any) => {
+  async (config: any) => {
+    const token = await AsyncStorage.getItem("token"); 
+
+    if (token) {
+      config.headers = {
+        ...config.headers,
+        Authorization: `Bearer ${token}`, 
+      };
+    }
+
     console.log("📤 REQUEST:");
     console.log("URL:", config.baseURL + config.url);
     console.log("METHOD:", config.method);
     console.log("HEADERS:", config.headers);
-    console.log("PARAMS:", config.params); 
+    console.log("PARAMS:", config.params);
     console.log("DATA:", config.data);
 
     return config;
@@ -21,6 +31,8 @@ api.interceptors.request.use(
     return Promise.reject(error);
   }
 );
+
+
 api.interceptors.response.use(
   (response) => {
     console.log("RESPONSE:");
@@ -31,7 +43,7 @@ api.interceptors.response.use(
     return response;
   },
   (error: AxiosError<any>) => {
-    console.log("RESPONSE ERROR"); 
+    console.log("RESPONSE ERROR");
 
     if (error.response) {
       console.log("STATUS:", error.response.status);
@@ -41,6 +53,7 @@ api.interceptors.response.use(
     } else {
       console.log("ERROR MESSAGE:", error.message);
     }
+
     const message =
       error.response?.data?.message ||
       error.message ||
